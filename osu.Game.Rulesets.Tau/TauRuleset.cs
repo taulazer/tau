@@ -9,6 +9,8 @@ using osu.Framework.Localisation;
 using osu.Framework.Platform;
 using osu.Game.Beatmaps;
 using osu.Game.Configuration;
+using osu.Game.Localisation;
+using osu.Game.Online.Placeholders;
 using osu.Game.Overlays.Settings;
 using osu.Game.Rulesets.Configuration;
 using osu.Game.Rulesets.Difficulty;
@@ -27,6 +29,7 @@ using osu.Game.Rulesets.Tau.UI;
 using osu.Game.Rulesets.UI;
 using osu.Game.Scoring;
 using osu.Game.Screens.Ranking.Statistics;
+using osu.Game.Screens.RankingV2.Extended;
 using osuTK;
 
 namespace osu.Game.Rulesets.Tau
@@ -126,12 +129,6 @@ namespace osu.Game.Rulesets.Tau
                 AutoSizeAxes = Axes.Y,
             }),
 
-            new StatisticItem(UiStrings.TimingDistribution, () => new HitEventTimingDistributionGraph(score.HitEvents)
-            {
-                RelativeSizeAxes = Axes.X,
-                Height = 250
-            }, true),
-
             new StatisticItem(UiStrings.PaddleDistribution, () => new PaddleDistributionGraph(score.HitEvents, playableBeatmap)
             {
                 RelativeSizeAxes = Axes.X,
@@ -149,7 +146,8 @@ namespace osu.Game.Rulesets.Tau
             if (variant == EDITOR_VARIANT)
                 return [];
 
-            return [
+            return
+            [
                 new KeyBinding(InputKey.Z, TauAction.LeftButton),
                 new KeyBinding(InputKey.X, TauAction.RightButton),
                 new KeyBinding(InputKey.MouseLeft, TauAction.LeftButton),
@@ -158,6 +156,54 @@ namespace osu.Game.Rulesets.Tau
                 new KeyBinding(InputKey.LShift, TauAction.HardButton2)
             ];
         }
+
+        public override ExtendedRankingRulesetContent CreateStatisticsForResults(IScoreInfo score, IBeatmap playableBeatmap)
+        {
+            IEnumerable<Drawable> leftColumn()
+            {
+                if (score is IScoreWithReplayData scoreWithReplayData)
+                    yield return new TimingStatisticsPanel(scoreWithReplayData);
+
+                // [TODO] Add performance breakdown V2
+            }
+
+            IEnumerable<Drawable> rightColumn()
+            {
+                if (score is not IScoreWithReplayData scoreWithReplayData || scoreWithReplayData.HitEvents.Count == 0)
+                {
+                    yield return new MessagePlaceholder(ResultsScreenStrings.NoReplayDataPlaceholder)
+                    {
+                        AutoSizeAxes = Axes.None,
+                        Height = 300,
+                    };
+
+                    yield break;
+                }
+
+                yield return new StatisticItemPanel(UiStrings.PaddleDistribution)
+                {
+                    Child = new PaddleDistributionGraph(scoreWithReplayData.HitEvents, playableBeatmap)
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        Height = 200
+                    },
+                };
+
+                yield return new StatisticItemPanel(ResultsScreenStrings.TimingDistributionGraphPanelHeader)
+                {
+                    Child = new HitEventTimingDistributionGraph(scoreWithReplayData.HitEvents)
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        Height = 100,
+                    },
+                };
+            }
+
+            return new ExtendedRankingRulesetContent(
+                LeftColumn: leftColumn,
+                RightColumn: rightColumn);
+        }
+
         private partial class TauIcon : CompositeDrawable
         {
             private readonly Ruleset ruleset;
@@ -165,7 +211,7 @@ namespace osu.Game.Rulesets.Tau
             public TauIcon(Ruleset ruleset)
             {
                 this.ruleset = ruleset;
-                AutoSizeAxes = Axes.Both;
+                Size = new Vector2(40);
             }
 
             [BackgroundDependencyLoader]
@@ -185,16 +231,18 @@ namespace osu.Game.Rulesets.Tau
                 AddRangeInternal([
                     new SpriteIcon
                     {
+                        RelativeSizeAxes = Axes.Both,
                         Anchor = Anchor.Centre,
                         Origin = Anchor.Centre,
                         Icon = FontAwesome.Regular.Circle,
                     },
                     new SpriteIcon
                     {
+                        RelativeSizeAxes = Axes.Both,
                         Anchor = Anchor.Centre,
                         Origin = Anchor.Centre,
                         Icon = TauIcons.Tau,
-                        Scale = new Vector2(0.9f)
+                        Scale = new Vector2(0.6f)
                     }
                 ]);
             }

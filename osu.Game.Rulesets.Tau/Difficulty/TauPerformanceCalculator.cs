@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using osu.Game.Rulesets.Difficulty;
+using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Rulesets.Tau.Difficulty.Evaluators;
 using osu.Game.Rulesets.Tau.Mods;
@@ -18,7 +19,7 @@ namespace osu.Game.Rulesets.Tau.Difficulty
         {
         }
 
-        protected override PerformanceAttributes CreatePerformanceAttributes(ScoreInfo score, DifficultyAttributes attributes)
+        protected override PerformanceAttributes CreatePerformanceAttributes(IScoreInfo score, Mod[] mods, DifficultyAttributes attributes)
         {
             var tauAttributes = (TauDifficultyAttributes)attributes;
 
@@ -111,10 +112,10 @@ namespace osu.Game.Rulesets.Tau.Difficulty
         public double EffectiveMissCount { get; set; }
         public int TotalHits => CountGreat + CountOk + CountMiss;
 
-        public ScoreInfo Score { get; set; }
+        public IScoreInfo Score { get; set; }
         public TauDifficultyAttributes DifficultyAttributes { get; set; }
 
-        public TauPerformanceContext(ScoreInfo score, TauDifficultyAttributes attributes)
+        public TauPerformanceContext(IScoreInfo score, TauDifficultyAttributes attributes)
         {
             Score = score;
             DifficultyAttributes = attributes;
